@@ -1,0 +1,351 @@
+% xailyser — KPI CyberSecurity Competition presentation (Pet Projects in Cybersecurity 2026)
+% Build: latexmk   (XeLaTeX, see latexmkrc). Text font: Arial (falls back to Liberation Sans);
+%        the Play font is bundled in fonts/. Requires the `project` submodule
+%        (screenshots come from project/readme-resources).
+% Layout mirrors the participant template: page size 13.333in x 7.5in, every element is
+% placed with TikZ in inches from the top-left corner, font sizes are in real points.
+
+\documentclass{beamer}
+\geometry{paperwidth=13.333in, paperheight=7.5in}
+
+\usepackage{fontspec}
+% Text font: Arial, or the metrically identical Liberation Sans where Arial is missing
+\IfFontExistsTF{Arial}{\setmainfont{Arial}\setsansfont{Arial}}
+  {\setmainfont{Liberation Sans}\setsansfont{Liberation Sans}}
+% Title font of the competition branding (SIL OFL, bundled in fonts/)
+\newfontfamily\playfont{Play-Bold}[Path=fonts/, Extension=.ttf]
+\newcommand{\arr}{→}
+\frenchspacing % no extra space after punctuation (Ukrainian typography)
+
+\usepackage{tikz}
+\usetikzlibrary{calc}
+
+\graphicspath{{images/}{../project/readme-resources/}}
+
+% ---------- Template palette ----------
+\definecolor{pagebg}{HTML}{08111F}
+\definecolor{cardfill}{HTML}{0C1A2C}
+\definecolor{cardline}{HTML}{1E3550}
+\definecolor{textc}{HTML}{D8E4F0}
+\definecolor{whitec}{HTML}{F8FAFC}
+\definecolor{muted}{HTML}{91A4B7}
+\definecolor{cyan}{HTML}{22D3EE}
+\definecolor{pink}{HTML}{F472B6}
+\definecolor{yellow}{HTML}{FACC15}
+\definecolor{green}{HTML}{4ADE80}
+\definecolor{purple}{HTML}{A78BFA}
+\definecolor{red}{HTML}{FB7185}
+\definecolor{tipfill}{HTML}{0F2638}
+\definecolor{tipline}{HTML}{1F4A5C}
+\definecolor{footerbg}{HTML}{0D1B2A}
+\definecolor{footertext}{HTML}{7DD3FC}
+\definecolor{pagenum}{HTML}{94A3B8}
+\definecolor{formatfill}{HTML}{0D2135}
+\definecolor{formatline}{HTML}{21415F}
+\definecolor{arrowc}{HTML}{5B7A99}
+
+% ---------- Beamer chrome: none, the template draws its own ----------
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{}
+\setbeamertemplate{headline}{}
+\setbeamersize{text margin left=0pt, text margin right=0pt}
+\setbeamercolor{background canvas}{bg=pagebg}
+\setbeamercolor{normal text}{fg=textc}
+
+% Footer strip and slide number from the template's layout
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture, overlay, x=1in, y=-1in,
+                      shift={(current page.north west)}]
+    \fill[footerbg] (0,7.17) rectangle (13.333,7.5);
+    \node[anchor=west, inner sep=0, text=footertext,
+          font=\fontsize{7.5}{9}\selectfont\bfseries\addfontfeature{LetterSpace=6}]
+      at (0.55,7.285) {PET PROJECTS IN CYBERSECURITY • 2026};
+    \node[anchor=east, inner sep=0, text=pagenum, font=\fontsize{8}{10}\selectfont]
+      at (12.8,7.27) {\insertframenumber};
+  \end{tikzpicture}%
+}
+
+% ---------- Helpers ----------
+% Font size with 1.22 line spacing; no hyphenation (as in the template)
+\newcommand{\fs}[1]{\fontsize{#1}{\fpeval{1.22*#1}}\selectfont
+  \hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+\setlength{\parindent}{0pt}
+\newlength{\gap}\setlength{\gap}{4pt}
+
+% Paragraph with a hanging coloured bullet: \bul{color}{text}
+\newcommand{\bul}[2]{\par\hangindent=0.2in\hangafter=1%
+  \makebox[0.2in][l]{\textcolor{#1}{•}}#2\par\vspace{\gap}}
+% Plain paragraph followed by the standard gap
+\newcommand{\para}[1]{#1\par\vspace{\gap}}
+
+% All drawing happens inside \slide{...}: inches from the top-left corner, y grows down
+\newcommand{\slide}[1]{%
+  \begin{tikzpicture}[remember picture, overlay, x=1in, y=-1in,
+                      shift={(current page.north west)}]
+    #1
+  \end{tikzpicture}}
+
+% Text box: \tbox{x}{y}{width}{size}{content}, anchored at its top-left
+\newcommand{\tbox}[5]{%
+  \node[anchor=north west, inner sep=0, text width=#3in, align=left, text=textc,
+        font=\fs{#4}] at (#1,#2) {#5};}
+
+% Rounded box: \rbox{x}{y}{w}{h}{fill}{line}{radius factor}
+\newcommand{\rbox}[7]{%
+  \pgfmathsetmacro{\rad}{#7*min(#3,#4)}%
+  \filldraw[fill=#5, draw=#6, line width=1pt, rounded corners=\rad in]
+    (#1,#2) rectangle ++(#3,#4);}
+
+% Card: \card{x}{y}{w}{h}{accent}{heading}{body size}{body}
+\newcommand{\card}[8]{%
+  \rbox{#1}{#2}{#3}{#4}{cardfill}{cardline}{0.06}
+  \fill[#5] (#1,#2) rectangle ++(0.09,#4);
+  \node[anchor=north west, inner sep=0, text=#5, font=\fs{14}\bfseries]
+    at ($(#1,#2)+(0.27,0.24)$) {#6};
+  \node[anchor=north west, inner sep=0, text width=\fpeval{#3-0.5}in, align=left,
+        text=textc, font=\fs{#7}] at ($(#1,#2)+(0.27,0.66)$) {#8};}
+
+% Card frame without body (for custom content): \cardframe{x}{y}{w}{h}{accent}{heading}
+\newcommand{\cardframe}[6]{\card{#1}{#2}{#3}{#4}{#5}{#6}{13}{}}
+
+% Hint box in the bottom-right corner (as in the template)
+\newcommand{\tip}[1]{%
+  \rbox{9.78}{6.42}{2.85}{0.48}{tipfill}{tipline}{0.15}
+  \node[inner sep=0, text width=2.65in, align=center, text=textc, font=\fs{10}]
+    at (11.205,6.66) {\raisebox{-0.2em}{\includegraphics[height=1.15em]{bulb.png}}\ #1};}
+
+% Kicker, numbered title and divider of a content slide
+\newcommand{\header}[1]{%
+  \node[anchor=north west, inner sep=0, text=cyan, font=\fs{10}\bfseries]
+    at (0.62,0.48) {XAILYSER \ • \ DEEP PACKET INSPECTION};
+  \node[anchor=west, inner sep=0, text=whitec, font=\fs{28}\bfseries]
+    at (0.62,1.11) {#1};
+  \draw[cardline, line width=1pt] (0.62,1.52) -- (12.62,1.52);}
+
+\begin{document}
+
+% =====================================================================
+% Title
+% =====================================================================
+\begin{frame}
+\slide{
+  \node[anchor=north west, inner sep=0] at (7.47,0)
+    {\includegraphics[width=5.863in, height=7.17in]{cat.jpg}};
+  \fill[pagebg, opacity=0.7] (7.4,0) rectangle (8.6,7.17);
+  \node[anchor=north west, inner sep=0, align=left, text=whitec,
+        font=\playfont\fontsize{30}{36}\selectfont] at (0.76,0.89)
+    {PET PROJECTS\\IN CYBERSECURITY};
+  \node[anchor=west, inner sep=0, text=whitec, font=\fs{25}\bfseries]
+    at (0.767,2.725) {xailyser — DPI-платформа на Rust};
+  \tbox{0.756}{3.37}{6.6}{13.5}{%
+    Олександр Ковальов\par\vspace{4pt}
+    github.com/xairaven \ • \ oleksandr.kovalov.work@gmail.com}
+  \rbox{0.7}{4.78}{5.85}{1.03}{formatfill}{formatline}{0.16}
+  \node[anchor=west, inner sep=0, text=muted, font=\fs{10}\bfseries]
+    at (0.94,5.09) {Формат фіналу};
+  \node[anchor=west, inner sep=0, text=green, font=\fs{12.4}\bfseries]
+    at (0.94,5.405) {5 хв презентація \ \ • \ \ 5 хв demo \ \ • \ \ 5 хв запитання};
+  \node[anchor=west, inner sep=0, text=muted, font=\fs{10.5}\itshape]
+    at (0.7,6.43) {Код: github.com/xairaven/xailyser \ \ • \ \
+                   Збірки: github.com/xairaven/xailyser/releases/latest};
+}
+\end{frame}
+
+% =====================================================================
+% 1. Problem and target users
+% =====================================================================
+\begin{frame}
+\slide{
+  \header{1. Проблема та цільові користувачі}
+  \card{0.71}{1.87}{5.81}{2.62}{cyan}{Яку проблему ми вирішуємо?}{13}{%
+    \bul{cyan}{Щоб захистити мережу, треба бачити, що в ній відбувається: які пристрої,
+      протоколи й куди йде трафік.}
+    \bul{cyan}{\textbf{Wireshark / tcpdump} — потужні, але для глибокого офлайн-аналізу на
+      одній машині й потребують експертизи.}
+    \bul{cyan}{\textbf{Корпоративні DPI / NDR} — дорогі, закриті й надто складні для малих
+      мереж.}}
+  \card{6.81}{1.87}{5.81}{2.62}{pink}{Для кого це рішення?}{13}{%
+    \bul{pink}{Адміністратори малих офісних і домашніх мереж.}
+    \bul{pink}{Студенти та викладачі курсів з мереж і кібербезпеки — бачити реальні
+      протоколи «наживо».}
+    \bul{pink}{Розробники й дослідники, яким потрібне відкрите розширюване DPI-ядро.}}
+  \card{0.71}{4.72}{11.91}{1.5}{yellow}{Сценарій}{13}{%
+    Розумна камера в домашній мережі регулярно робить DNS-запити до невідомого домену.
+    Без спеціального інструменту цього ніхто не помітить. У xailyser одразу видно пристрій
+    (виробник за MAC-адресою), протокол і запитуване доменне ім’я~— без Wireshark і без
+    знання фільтрів.}
+  \tip{Видимість мережі — перший крок до захисту}
+}
+
+\end{frame}
+
+% =====================================================================
+% 2. Solution and key features
+% =====================================================================
+\begin{frame}
+\slide{
+  \header{2. Рішення та ключові функції}
+  \card{0.71}{1.87}{5.81}{3.95}{green}{Наше рішення}{13}{%
+    \para{\textbf{xailyser} — DPI-платформа: бібліотека, сервер і десктоп-клієнт.}
+    \para{\textbf{Вхід:} мережеві кадри з інтерфейсу. \textbf{Результат:} пристрої,
+      протоколи й трафік у реальному часі.}}
+  \node[anchor=north west, inner sep=0, draw=cardline, line width=1pt] at (0.98,3.72)
+    {\includegraphics[height=1.9in]{dashboard.png}};
+  \tbox{4.33}{3.78}{1.95}{11}{%
+    \textcolor{whitec}{\textbf{Вкладка Status:}}\par\vspace{4pt}
+    \textcolor{muted}{графік швидкості (прийом / передача) та список пристроїв мережі}}
+  \card{6.81}{1.87}{5.81}{3.95}{cyan}{5 ключових функцій}{14}{%
+    \setlength{\gap}{10pt}%
+    \para{\textcolor{cyan}{\textbf{1.}}\ \ \textbf{Інспектор 12 протоколів} до рівня полів:
+      Ethernet, ARP, IPv4/6, ICMPv4/6, TCP, UDP, DNS, DHCPv4/6, HTTP}
+    \para{\textcolor{cyan}{\textbf{2.}}\ \ \textbf{Виявлення пристроїв}: виробник за MAC
+      (база OUI Wireshark), власні імена}
+    \para{\textcolor{cyan}{\textbf{3.}}\ \ \textbf{Визначення сервісів} за портами (реєстр IANA)}
+    \para{\textcolor{cyan}{\textbf{4.}}\ \ \textbf{Живі графіки й статистика} трафіку та
+      протоколів}
+    \para{\textcolor{cyan}{\textbf{5.}}\ \ \textbf{Віддалене керування сервером} та експорт
+      нерозпізнаних кадрів у .pcap}}
+  \tbox{0.78}{5.95}{8.6}{12}{Усе перелічене вже працює у версії 1.0.2 і буде показано в demo.}
+  \tip{Функції ведуть до demo}
+}
+\end{frame}
+
+% =====================================================================
+% 3. Architecture and technologies
+% =====================================================================
+\newcommand{\archblock}[6]{% index, fill, accent, name, detail line 1, detail line 2
+  \pgfmathsetmacro{\bx}{0.98 + #1*(1.47+0.3)}
+  \rbox{\bx}{2.66}{1.47}{1.45}{#2}{#3}{0.1}
+  \node[inner sep=0, text width=1.35in, align=center, text=textc]
+    at (\bx+0.735, 3.385) {{\fs{13}\bfseries\textcolor{whitec}{#4}}\par\vspace{6pt}
+                           {\fs{10}#5\par #6}};}
+\newcommand{\archarrow}[1]{%
+  \pgfmathsetmacro{\ax}{0.98 + #1*(1.47+0.3) + 1.47 + 0.04}
+  \fill[arrowc] (\ax,3.335) -- ++(0.11,0) -- ++(0,-0.06) -- ++(0.11,0.11)
+                -- ++(-0.11,0.11) -- ++(0,-0.06) -- ++(-0.11,0) -- cycle;}
+
+\begin{frame}
+\slide{
+  \header{3. Архітектура та технології}
+  \cardframe{0.71}{1.87}{7.45}{3.95}{purple}{Схема архітектури}
+  \archblock{0}{pagebg!60!cardline}{muted}{Мережевий\\інтерфейс}{Ethernet / Wi-Fi}{}
+  \archblock{1}{cyan!12!pagebg}{cyan}{Сервер}{захоплення libpcap}{+ DPI-бібліотека}
+  \archblock{2}{purple!16!pagebg}{purple}{WebSocket}{JSON + zlib,}{пароль (SHA-256)}
+  \archblock{3}{green!12!pagebg}{green}{Клієнт}{інспектор, статистика,}{пристрої}
+  \archarrow{0}\archarrow{1}\archarrow{2}
+  \tbox{0.98}{4.33}{6.95}{12}{%
+    \setlength{\gap}{7pt}%
+    \para{\textbf{Дерево протоколів:} Ethernet \arr{} IPv4 / IPv6 \arr{} TCP / UDP \arr{} DNS / HTTP /
+      DHCP. Парсер обирає найімовірнішого нащадка за заголовками й портами, а далі пробує
+      решту.}
+    \para{\textbf{Збагачення в клієнті:} виробник за MAC (OUI), сервіс за портом (IANA) —
+      бази вбудовані, метадані трафіку не залишають машину.}}
+  \card{8.36}{1.87}{4.26}{3.95}{cyan}{Технології}{12}{%
+    \bul{cyan}{\textbf{Rust} (2024), \textasciitilde13,6 тис. рядків}
+    \bul{cyan}{\textbf{pcap} (libpcap / Npcap), \textbf{nom} — парсинг}
+    \bul{cyan}{\textbf{tungstenite}, \textbf{serde}, \textbf{flate2} — протокол}
+    \bul{cyan}{\textbf{egui}, \textbf{egui\_plot} — інтерфейс}
+    \bul{cyan}{\textbf{GitHub Actions} — тести, збірки під 3 ОС}
+    \vspace{2pt}\para{\textcolor{whitec}{\textbf{Ключові рішення}}}
+    \bul{cyan}{Безпечний Rust: unsafe заборонено, unwrap / panic / неперевірену індексацію
+      заборонено лінтами — шкідливий пакет не «покладе» аналізатор.}
+    \bul{cyan}{Захоплення й візуалізація розділені.}}
+  \tip{Шкідливий пакет — відхилено, а не крах}
+}
+\end{frame}
+
+% =====================================================================
+% 4. Own contribution and third-party components
+% =====================================================================
+\begin{frame}
+\slide{
+  \header{4. Власний внесок та сторонні компоненти}
+  \card{0.71}{1.87}{5.81}{3.95}{green}{Що зробив я}{14}{%
+    \bul{green}{Архітектура системи та протокол обміну WebSocket.}
+    \bul{green}{DPI-бібліотека та парсери всіх 12 протоколів.}
+    \bul{green}{Сервер: захоплення, розсилка кадрів, обробка запитів.}
+    \bul{green}{Клієнт: UI, графіки, інспектор, пристрої, локалізація UA / EN.}
+    \bul{green}{Тести на реальних кадрах, CI/CD, документація.}
+    \bul{green}{\textbf{457 комітів, \textasciitilde13,6 тис. рядків Rust} (січень–червень
+      2025, дипломний проєкт).}}
+  \card{6.81}{1.87}{5.81}{3.95}{pink}{Що використано готового}{13}{%
+    \bul{pink}{\textbf{Open-source бібліотеки}: pcap, nom, serde, tungstenite, flate2, sha2,
+      crossbeam, egui, egui\_plot, egui-aesthetix, rust-i18n та ін. (повний список —
+      Cargo.lock).}
+    \bul{pink}{\textbf{Системні}: libpcap / Npcap.}
+    \bul{pink}{\textbf{Дані}: база OUI Wireshark, реєстр портів IANA.}
+    \bul{pink}{\textbf{Готові ML / LLM-моделі}: не використовуються.}
+    \bul{pink}{\textbf{ШІ-інструменти}: Claude Code (Anthropic) — мінімально, у листопаді
+      2026: виправлення попереджень clippy та кількох багів. Усі зміни перевірені й
+      закомічені автором.}}
+  \node[anchor=north west, inner sep=0, text=yellow, font=\fs{13}\bfseries] at (0.78,6.05)
+    {Індивідуальний проект: увесь власний код написано автором.};
+  \tip{Прозорість — плюс, а не мінус}
+}
+\end{frame}
+
+% =====================================================================
+% 5. Testing and results
+% =====================================================================
+\newcommand{\stat}[4]{% index, value, label line 1, label line 2
+  \pgfmathsetmacro{\sx}{7.08 + #1*1.79}
+  \rbox{\sx}{2.6}{1.62}{1.35}{tipfill!70!formatfill}{tipline}{0.1}
+  \node[inner sep=0, text=green, font=\fs{30}\bfseries] at (\sx+0.81, 2.97) {#2};
+  \node[anchor=north, inner sep=0, text width=1.52in, align=center, text=textc,
+        font=\fs{10}] at (\sx+0.81, 3.3) {#3\par #4};}
+
+\begin{frame}
+\slide{
+  \header{5. Тестування та результати}
+  \card{0.71}{1.87}{5.81}{3.95}{cyan}{Як перевіряли}{13}{%
+    \bul{cyan}{\textbf{Модульні тести на реальних кадрах} (hex-дампи): кадр розбирається й
+      порівнюється з очікуваною структурою поле за полем.}
+    \bul{cyan}{\textbf{Граничні випадки}: випадкові / зашифровані дані, EDNS0 і прапорці
+      DNSSEC, невідомі типи записів, OUI 24 / 28 / 36 біт.}
+    \bul{cyan}{\textbf{Статичний аналіз}: clippy (pedantic + nursery), попередження =
+      помилки.}
+    \bul{cyan}{\textbf{CI}: тести й збірки для Windows, Linux, macOS.}
+    \bul{cyan}{\textbf{Живий трафік}: домашня мережа, Linux, Wi-Fi.}}
+  \cardframe{6.81}{1.87}{5.81}{3.95}{green}{Що отримали}
+  \stat{0}{46}{тестів — усі}{проходять}
+  \stat{1}{0}{попереджень}{clippy}
+  \stat{2}{3}{ОС — релізні}{збірки}
+  \tbox{7.08}{4.13}{5.3}{12}{%
+    \para{\textcolor{whitec}{\textbf{Знайдено на живому трафіку й виправлено у v1.0.2:}}}
+    \bul{green}{зависання парсера DHCPv4 на байтах заповнення;}
+    \bul{green}{DNS з EDNS0 / DNSSEC (systemd-resolved) тихо відкидався;}
+    \bul{green}{відповіді сервера затримувалися без трафіку.}}
+  \tip{Результат підтверджує заявлені функції}
+}
+\end{frame}
+
+% =====================================================================
+% 6. Current state, limitations, next steps
+% =====================================================================
+\begin{frame}
+\slide{
+  \header{6. Поточний стан, обмеження та наступні кроки}
+  \card{0.71}{1.87}{3.77}{3.95}{green}{Що працює зараз?}{13}{%
+    \bul{green}{\textbf{Реліз v1.0.2} для Windows, Linux, macOS.}
+    \bul{green}{Усі функції зі слайду 2 готові.}
+    \bul{green}{\textbf{У demo:} підключення, вибір інтерфейсу, інспектор DNS / HTTP,
+      пристрої, графіки.}
+    \bul{green}{\textbf{Повторний запуск:} збірки на GitHub Releases.}}
+  \card{4.78}{1.87}{3.77}{3.95}{red}{Обмеження}{13}{%
+    \bul{red}{Зашифрований трафік (HTTPS, DoH / DoT) — лише на рівні TCP / UDP.}
+    \bul{red}{Аналіз по пакетах, без збирання TCP-потоків.}
+    \bul{red}{Лише канальний рівень Ethernet.}
+    \bul{red}{Сервер приймає лише localhost; WebSocket без TLS.}
+    \bul{red}{На Linux потрібен CAP\_NET\_RAW.}}
+  \card{8.85}{1.87}{3.77}{3.95}{purple}{Що далі?}{13}{%
+    \bul{purple}{Метадані TLS (SNI) та нові протоколи.}
+    \bul{purple}{TLS для WebSocket і надійніша автентифікація — безпечний віддалений доступ.}
+    \bul{purple}{Базове виявлення аномалій: нові пристрої, незвичні порти, відкриті облікові
+      дані.}}
+  \rbox{0.71}{6.12}{12.18}{0.77}{green!10!pagebg}{green!35!pagebg}{0.12}
+  \node[inner sep=0, text=green, font=\fs{13}\bfseries] at (6.8,6.505)
+    {Далі \arr{} LIVE DEMO / відеодемо (до 5 хвилин)};
+}
+\end{frame}
+
+\end{document}

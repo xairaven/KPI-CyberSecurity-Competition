@@ -6,7 +6,7 @@
 |---|---|
 | 📦 **Download the application (for the jury)** | **[Latest release](https://github.com/xairaven/xailyser/releases/latest)**: ready-to-run builds for Windows, Linux and macOS |
 | 💻 **Source code** | [github.com/xairaven/xailyser](https://github.com/xairaven/xailyser), also included in this repository as the [`project`](./project) submodule |
-| 📊 **Presentation** | _Coming soon:_ will be added to this repository and to Google Drive |
+| 📊 **Presentation** | [Google Drive](https://drive.google.com/file/d/1mei7gbGSbX_FC-sFZihTRAPNLzphQmA7/view?usp=sharing) + [PDF-file in this repo](./presentation/presentation.pdf) |
 | 🎬 **Video demonstration** | _Coming soon:_ will be published on Google Drive |
 
 ![Dashboard](https://raw.githubusercontent.com/xairaven/xailyser/main/readme-resources/dashboard.png)
